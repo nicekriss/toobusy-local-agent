@@ -1,0 +1,15 @@
+[project]
+name = "toobusy-local-agent"
+description = "내 PC의 LLM(LM Studio)과 ComfyUI를 잇는 너무바쁜베짱이 로컬 에이전트 노드. 한국어로 말하면 프롬프트를 쓰고, 말한 부분만 고친다."
+version = "0.1.0"
+license = { file = "LICENSE" }
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "너무바쁜베짱이 (toobusy)" }]
+keywords = ["comfyui", "comfyui-nodes", "lm-studio", "local-llm", "prompt", "korean", "agent"]
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/nicekriss/toobusy-local-agent"
+"Bug Tracker" = "https://github.com/nicekriss/toobusy-local-agent/issues"
