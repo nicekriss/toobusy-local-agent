@@ -63,9 +63,9 @@ class LMStudio:
             self._run("server", "start", timeout=120)
             state = self._state() or {}
         if self.ID in state:
-            if _LOADED.get(self.ID, self.model) == self.model:
+            if _LOADED.get(self.ID) == self.model:
                 return
-            self.down()  # 노드에서 모델을 바꿨으면 앞 모델은 내린다
+            self.down()  # 노드에서 모델을 바꿨거나, 컴피를 다시 켜서 무엇이 올라와 있는지 모르면 내리고 다시 올린다
         r = self._run("load", self.model, "-y", "--gpu", "max" if self.swap else "off", "-c", "8192",
                       "--ttl", str(self.ttl), "--identifier", self.ID)
         if r.returncode:
