@@ -4,7 +4,7 @@ import copy
 import re
 
 SLOTS = ("subject", "outfit", "action", "scene", "camera", "style")
-ORIENTATIONS = ("portrait", "landscape", "wide", "tall")
+ORIENTATIONS = ("portrait", "landscape", "wide", "tall", "square", "widescreen", "vertical")
 DEFAULT_STYLE = "Photorealistic, natural skin texture, detailed face, eyes and fabric, sharp focus"
 
 # 시트 배치: 12B에게 배치 문장을 쓰게 하면 틀려서(12-06 실험 C6) 이름만 고르게 한다.
@@ -52,6 +52,25 @@ def _p(text):
     return re.sub(r"^(An?|The)\b", lambda m: m.group(1).lower(), t)
 
 
+def _tidy(text):
+    """문구를 빼낸 자리에 남은 쉼표·and를 정리한다: "fair skin, and , black hair" → "fair skin, black hair" """
+    t = re.sub(r"\s+", " ", text)
+    t = re.sub(r"(?:\s*,)?\s+(?:and|with)\s*(?=[,.;]|$)", "", t)
+    t = re.sub(r"\s+([,.;])", r"\1", t)
+    t = re.sub(r",(?:\s*,)+", ",", t)
+    return re.sub(r",\s*(?=[.;]|$)", "", t).strip(" ,;")
+
+
+_W = r"(?!(?:and|with)\b)[\w-]+"
+_FACE = re.compile(rf"(?:,\s*(?:(?:and|with)\s+)?|\s+(?:and|with)\s+)(?:an?|his|her|their)?\s*(?:{_W},\s+)?(?:{_W}\s+){{0,3}}?"
+                   r"(?:(?:facial\s+)?expression|smile|smiling face)\b(?:\s+on\s+(?:his|her|their)\s+face)?", re.I)
+
+
+def drop_expression(subject):
+    """표정은 동작 칸에만 둔다. 인물 칸에 남은 "a fresh, radiant facial expression" 같은 옛 표정이 새 표정을 이기는 걸 막는다(12-12 형 사용에서 확인)."""
+    return _tidy(_FACE.sub("", subject)) or subject
+
+
 def blank():
     return {"slots": {k: "" for k in SLOTS} | {"style": DEFAULT_STYLE}, "layout": "single_photo", "orientation": "portrait"}
 
@@ -64,6 +83,12 @@ def apply_plan(state, plan):
         if k in SLOTS and isinstance(v, str) and v.strip() and v.strip() != state["slots"].get(k, "").strip():
             new["slots"][k] = v.strip()
             changed.append(k)
+    if "action" in changed and re.search(r"expression|smil|gaze|frown|grin|pout|\bface\b|\beyes\b|\blips\b", new["slots"]["action"], re.I):
+        who = drop_expression(new["slots"]["subject"])
+        if who != new["slots"]["subject"]:
+            new["slots"]["subject"] = who
+            if "subject" not in changed:
+                changed.append("subject")
     layout = plan.get("layout")
     if layout in LAYOUTS and layout != new["layout"]:
         new["layout"] = layout
@@ -71,7 +96,7 @@ def apply_plan(state, plan):
         changed.append("layout")
     if plan.get("orientation") in ORIENTATIONS and plan["orientation"] != new["orientation"]:
         # 시트를 세로로 세우면 칸이 찌그러지므로 시트는 가로 계열만 허용
-        if not is_sheet(new["layout"]) or plan["orientation"] in ("landscape", "wide"):
+        if not is_sheet(new["layout"]) or plan["orientation"] in ("landscape", "wide", "widescreen"):
             new["orientation"] = plan["orientation"]
             changed.append("orientation")
     return new, changed

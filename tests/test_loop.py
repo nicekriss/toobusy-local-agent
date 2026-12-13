@@ -54,6 +54,79 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(loop.size("wide", 16), (4896, 3264))
         self.assertEqual(loop.size("portrait", 1), (864, 1152))
 
+    def test_ratio_by_word_and_by_pick(self):
+        st = loop.Story(self.dir, "r")
+        st.say("고양이", self.fake([{"heard": "", "note": "x", "how": "new_subject", "slots": {"subject": "a cat"}}]))
+        t, _ = st.say("16대9로", self.fake([{"heard": "", "note": "x", "how": "new_image", "slots": {}, "orientation": "widescreen"}]))
+        self.assertEqual(t["changed"], ["orientation"])
+        w, h = loop.size(t["state"]["orientation"], 16)
+        self.assertAlmostEqual(w / h, 16 / 9, delta=0.01)
+        self.assertEqual(loop.size("widescreen", 16, "1:1"), (4000, 4000))  # 직접 고른 비율이 우선
+        for r in loop.RATIOS[1:]:
+            w, h = loop.size("portrait", 16, r)
+            a, b = map(int, r.split(":"))
+            self.assertAlmostEqual(w / h, a / b, delta=0.03)
+            self.assertFalse(w % 32 or h % 32)
+
+    def test_new_expression_beats_old_one(self):
+        """12-12 형 사용: '표정은 시크하게'가 인물 칸에 남은 '환한 표정'에 져서 안 먹던 것"""
+        st = loop.Story(self.dir, "face")
+        st.say("여자", self.fake([{"heard": "", "note": "x", "how": "new_subject", "slots": {
+            "subject": "a 25-year-old woman with black hair, fair skin, and a fresh, radiant facial expression.",
+            "action": "She walks with a bright smile.", "scene": "a sunny campus street"}}]))
+        t, _ = st.say("표정은 시크하게, 밤으로", self.fake([{"heard": "", "note": "x", "how": "new_image",
+            "slots": {"action": "She walks with a cold, chic expression."}}]))
+        self.assertEqual(t["state"]["slots"]["subject"], "a 25-year-old woman with black hair, fair skin.")
+        self.assertEqual(set(t["changed"]), {"action"})
+
+    def test_drop_expression_keeps_the_rest(self):
+        self.assertEqual(shots.drop_expression("a boy with a bright smile on his face, freckles and red hair"), "a boy, freckles and red hair")
+        self.assertEqual(shots.drop_expression("a hero, athletic build, determined facial expression, dark hair"), "a hero, athletic build, dark hair")
+        self.assertEqual(shots.drop_expression("an old man with a gray beard"), "an old man with a gray beard")
+
+    def test_redesign_hides_old_text_and_moves_seed(self):
+        """12-13 형 사용: '아예 다른 스타일로'가 옛 문구를 베끼고 시드도 같아서 안 변하던 것"""
+        st = loop.Story(self.dir, "bold")
+        st.say("히어로", self.fake([{"heard": "", "note": "x", "how": "new_subject", "slots": {"subject": "a hero", "outfit": "a plain metal suit"}}]))
+        t, _ = st.say("빨간색으로", self.fake([{"heard": "", "note": "x", "how": "new_image", "slots": {"outfit": "a red metal suit"}}]))
+        self.assertEqual(t["seed"], loop.FIRST_SEED)  # 작은 수정은 구도를 지킨다
+        t, _ = st.say("파격적으로", self.fake([{"heard": "", "note": "x", "how": "redesign", "slots": {"outfit": "a red metal suit, unique"}},
+                                           {"note": "곤충", "slots": {"outfit": "insect shell armor"}}]))
+        self.assertEqual((t["state"]["slots"]["outfit"], t["note"], t["seed"]), ("insect shell armor", "곤충", loop.FIRST_SEED + 1))
+        self.assertNotIn("metal suit", self.calls[-1][1])
+        t, _ = st.say("다시 뽑아줘", self.fake([{"heard": "", "note": "x", "how": "reroll", "slots": {}}]))
+        self.assertEqual((t["changed"], t["seed"]), ([], loop.FIRST_SEED + 2))
+
+    def test_reroll_twice_moves_seed_without_llm(self):
+        st = loop.Story(self.dir, "again")
+        st.say("고양이", self.fake([{"heard": "", "note": "x", "how": "new_subject", "slots": {"subject": "a cat"}}]))
+        self.assertFalse(st.rerolls("고양이"))
+        a, _ = st.say("다시 뽑아줘", self.fake([{"heard": "", "note": "한 장 더", "how": "reroll", "slots": {}}]))
+        a_seed = a["seed"]
+        self.assertTrue(loop.Story(self.dir, "again").rerolls(" 다시 뽑아줘 "))
+        self.assertFalse(st.rerolls("다른 말"))
+        b, fresh = st.say("다시 뽑아줘", self.fake([]))  # LLM을 부르면 여기서 터진다
+        self.assertTrue(fresh)
+        self.assertEqual((b["seed"], b["prompt"], a["seed"]), (a_seed + 1, a["prompt"], a_seed))
+        self.assertEqual(len(loop.Story(self.dir, "again").data["turns"]), 3)
+
+    def test_broken_story_file_is_kept_aside(self):
+        for text in ("{깨진", "[]"):
+            p = pathlib.Path(self.dir) / "c.json"
+            p.write_text(text, encoding="utf-8")
+            st = loop.Story(self.dir, "c")
+            self.assertEqual(st.data, {"turns": []})
+            self.assertFalse(p.exists())
+        self.assertEqual({x.read_text(encoding="utf-8") for x in pathlib.Path(self.dir).glob("c_깨짐_*.json")}, {"{깨진", "[]"})
+
+    def test_reset_twice_in_one_second_keeps_both(self):
+        for name in ("a cat", "a dog"):
+            st = loop.Story(self.dir, "d")
+            st.say(name, self.fake([{"heard": "", "note": "x", "how": "new_subject", "slots": {"subject": name}}]))
+            st.reset()
+            st.save()
+        self.assertEqual(len(list(pathlib.Path(self.dir).glob("d_*.json"))), 2)
+
     def test_safe_name(self):
         self.assertEqual(loop.safe_name("../a:b"), "ab")
         self.assertEqual(loop.safe_name("  "), "기본")

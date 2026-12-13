@@ -13,3 +13,7 @@ dependencies = []
 [project.urls]
 Repository = "https://github.com/nicekriss/toobusy-local-agent"
 "Bug Tracker" = "https://github.com/nicekriss/toobusy-local-agent/issues"
+
+[tool.comfy]
+PublisherId = "neobabae"
+DisplayName = "toobusy local agent · 말로 프롬프트 고치기"

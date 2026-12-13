@@ -1,0 +1,602 @@
+{
+ "last_node_id": 101,
+ "last_link_id": 14,
+ "nodes": [
+  {
+   "id": 50,
+   "type": "MarkdownNote",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    430,
+    560
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "MarkdownNote"
+   },
+   "widgets_values": [
+    "## 말로 프롬프트 고치기\n\n1. **said** 칸에 그리고 싶은 걸 한국어로 한 줄 적고 **Run**.\n2. 그림을 보고 고칠 점을 **이어서** 적고 다시 Run. 예) `목도리는 초록색으로`, `그다음은 한 입 베어 무는 장면`\n   말한 칸만 바뀌고 나머지 프롬프트는 그대로예요.\n3. Run을 여러 번 누르면 대기열에 쌓여 순서대로 그려요.\n4. 처음부터 하려면 **start_over**를 켜고 한 번 Run, 그다음 다시 꺼요. 이야기를 여러 개 두려면 **story** 이름을 바꿔요.\n\n- **ratio**: 그림 비율. `말에 맞춰`면 \"16대9로\"처럼 말로 바꾸고, 직접 골라도 돼요\n- **model**: LM Studio에 받아 둔 LLM. 추천 gemma-4-12b-it\n- **gpu**: 번갈아 쓰기 = 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 내림. CPU·램 = LLM을 램에 둠. 자동 = 램 48GB 미만이면 번갈아 쓰기\n- 오른쪽 **Preview as Text**에 이번에 바뀐 칸이 나와요. 기록은 `output/prompt_loop/이야기이름.json`\n- 많이 안 변하면 `파격적으로 확 바꿔봐`처럼 적어요. 옛 설명을 버리고 새로 써요. 같은 말로 한 장 더 보려면 `다시 뽑아줘`\n- 색이나 소품만 고치면 시드를 그대로 둬서 구도가 지켜지고, 자세·구도를 바꾸거나 파격적으로 바꾸면 시드도 바뀌어요\n"
+   ],
+   "title": "쓰는 법"
+  },
+  {
+   "id": 100,
+   "type": "ToobusyPromptLoopTalk",
+   "pos": [
+    470,
+    0
+   ],
+   "size": [
+    440,
+    455
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "prompt",
+     "type": "STRING",
+     "links": [
+      1
+     ]
+    },
+    {
+     "name": "width",
+     "type": "INT",
+     "links": [
+      2
+     ]
+    },
+    {
+     "name": "height",
+     "type": "INT",
+     "links": [
+      3
+     ]
+    },
+    {
+     "name": "note",
+     "type": "STRING",
+     "links": [
+      4
+     ]
+    },
+    {
+     "name": "seed",
+     "type": "INT",
+     "links": [
+      5
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "ToobusyPromptLoopTalk"
+   },
+   "widgets_values": [
+    "눈 오는 겨울밤, 붕어빵 노점 앞에 선 여자",
+    "gemma-4-12b-it",
+    "자동",
+    "기본",
+    false,
+    16.0,
+    "말에 맞춰"
+   ]
+  },
+  {
+   "id": 101,
+   "type": "PreviewAny",
+   "pos": [
+    470,
+    500
+   ],
+   "size": [
+    440,
+    220
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 4
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": []
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "widgets_values": [],
+   "title": "이번에 바뀐 칸"
+  },
+  {
+   "id": 1,
+   "type": "UNETLoader",
+   "pos": [
+    950,
+    0
+   ],
+   "size": [
+    380,
+    110
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      6
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "UNETLoader"
+   },
+   "widgets_values": [
+    "minimax_h3_image_pruned_int8_convrot.safetensors",
+    "default"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "CLIPLoader",
+   "pos": [
+    950,
+    150
+   ],
+   "size": [
+    380,
+    140
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      7
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "CLIPLoader"
+   },
+   "widgets_values": [
+    "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+    "minimax",
+    "default"
+   ]
+  },
+  {
+   "id": 7,
+   "type": "VAELoader",
+   "pos": [
+    950,
+    330
+   ],
+   "size": [
+    380,
+    90
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      13
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAELoader"
+   },
+   "widgets_values": [
+    "ostris_h3_image_vae_fp16.safetensors"
+   ]
+  },
+  {
+   "id": 4,
+   "type": "MiniMaxH3ImageConditioning",
+   "pos": [
+    1370,
+    0
+   ],
+   "size": [
+    360,
+    230
+   ],
+   "flags": {},
+   "order": 6,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "clip",
+     "type": "CLIP",
+     "link": 7
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": null
+    },
+    {
+     "name": "images.image_1",
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "name": "prompt",
+     "type": "STRING",
+     "link": 1,
+     "widget": {
+      "name": "prompt"
+     }
+    },
+    {
+     "name": "width",
+     "type": "INT",
+     "link": 2,
+     "widget": {
+      "name": "width"
+     }
+    },
+    {
+     "name": "height",
+     "type": "INT",
+     "link": 3,
+     "widget": {
+      "name": "height"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "positive",
+     "type": "CONDITIONING",
+     "links": [
+      8,
+      9
+     ]
+    },
+    {
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      11
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "MiniMaxH3ImageConditioning"
+   },
+   "widgets_values": [
+    "",
+    1024,
+    1024
+   ]
+  },
+  {
+   "id": 5,
+   "type": "ConditioningZeroOut",
+   "pos": [
+    1370,
+    270
+   ],
+   "size": [
+    360,
+    60
+   ],
+   "flags": {},
+   "order": 7,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "conditioning",
+     "type": "CONDITIONING",
+     "link": 8
+    }
+   ],
+   "outputs": [
+    {
+     "name": "CONDITIONING",
+     "type": "CONDITIONING",
+     "links": [
+      10
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "ConditioningZeroOut"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 6,
+   "type": "KSampler",
+   "pos": [
+    1370,
+    370
+   ],
+   "size": [
+    360,
+    320
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "model",
+     "type": "MODEL",
+     "link": 6
+    },
+    {
+     "name": "positive",
+     "type": "CONDITIONING",
+     "link": 9
+    },
+    {
+     "name": "negative",
+     "type": "CONDITIONING",
+     "link": 10
+    },
+    {
+     "name": "latent_image",
+     "type": "LATENT",
+     "link": 11
+    },
+    {
+     "name": "seed",
+     "type": "INT",
+     "link": 5,
+     "widget": {
+      "name": "seed"
+     }
+    }
+   ],
+   "outputs": [
+    {
+     "name": "LATENT",
+     "type": "LATENT",
+     "links": [
+      12
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "KSampler"
+   },
+   "widgets_values": [
+    471319036,
+    "fixed",
+    6,
+    1.0,
+    "lcm",
+    "simple",
+    1.0
+   ]
+  },
+  {
+   "id": 8,
+   "type": "VAEDecode",
+   "pos": [
+    1770,
+    0
+   ],
+   "size": [
+    220,
+    60
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "samples",
+     "type": "LATENT",
+     "link": 12
+    },
+    {
+     "name": "vae",
+     "type": "VAE",
+     "link": 13
+    }
+   ],
+   "outputs": [
+    {
+     "name": "IMAGE",
+     "type": "IMAGE",
+     "links": [
+      14
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "VAEDecode"
+   },
+   "widgets_values": []
+  },
+  {
+   "id": 9,
+   "type": "SaveImage",
+   "pos": [
+    1770,
+    100
+   ],
+   "size": [
+    560,
+    650
+   ],
+   "flags": {},
+   "order": 10,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "images",
+     "type": "IMAGE",
+     "link": 14
+    }
+   ],
+   "outputs": [],
+   "properties": {
+    "Node name for S&R": "SaveImage"
+   },
+   "widgets_values": [
+    "prompt_loop/기본"
+   ]
+  }
+ ],
+ "links": [
+  [
+   1,
+   100,
+   0,
+   4,
+   3,
+   "STRING"
+  ],
+  [
+   2,
+   100,
+   1,
+   4,
+   4,
+   "INT"
+  ],
+  [
+   3,
+   100,
+   2,
+   4,
+   5,
+   "INT"
+  ],
+  [
+   4,
+   100,
+   3,
+   101,
+   0,
+   "STRING"
+  ],
+  [
+   5,
+   100,
+   4,
+   6,
+   4,
+   "INT"
+  ],
+  [
+   6,
+   1,
+   0,
+   6,
+   0,
+   "MODEL"
+  ],
+  [
+   7,
+   2,
+   0,
+   4,
+   0,
+   "CLIP"
+  ],
+  [
+   8,
+   4,
+   0,
+   5,
+   0,
+   "CONDITIONING"
+  ],
+  [
+   9,
+   4,
+   0,
+   6,
+   1,
+   "CONDITIONING"
+  ],
+  [
+   10,
+   5,
+   0,
+   6,
+   2,
+   "CONDITIONING"
+  ],
+  [
+   11,
+   4,
+   1,
+   6,
+   3,
+   "LATENT"
+  ],
+  [
+   12,
+   6,
+   0,
+   8,
+   0,
+   "LATENT"
+  ],
+  [
+   13,
+   7,
+   0,
+   8,
+   1,
+   "VAE"
+  ],
+  [
+   14,
+   8,
+   0,
+   9,
+   0,
+   "IMAGE"
+  ]
+ ],
+ "groups": [],
+ "config": {},
+ "extra": {
+  "ds": {
+   "scale": 0.55,
+   "offset": [
+    60,
+    80
+   ]
+  }
+ },
+ "version": 0.4
+}
