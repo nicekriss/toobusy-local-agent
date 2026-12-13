@@ -68,7 +68,14 @@ _FACE = re.compile(rf"(?:,\s*(?:(?:and|with)\s+)?|\s+(?:and|with)\s+)(?:an?|his|
 
 def drop_expression(subject):
     """표정은 동작 칸에만 둔다. 인물 칸에 남은 "a fresh, radiant facial expression" 같은 옛 표정이 새 표정을 이기는 걸 막는다(12-12 형 사용에서 확인)."""
-    return _tidy(_FACE.sub("", subject)) or subject
+    def cut(m):
+        # "with a warm smile and blue eyes"에서 표정만 빼면 with가 같이 사라져 "a woman and blue eyes"가 된다 → 뒤에 남는 것에 with를 이어 준다
+        rest = re.match(r"\s+and\s+(?:(?:is|has)\s+)?(wearing|dressed|holding|standing|sitting|looking)?", m.string[m.end():], re.I)
+        if not rest or not re.match(r"[\s,]*with\b", m.group(0), re.I):
+            return ""
+        return ",\0" if rest.group(1) else " with\0"
+    out = re.sub(r"\0\s+and\b", "", _FACE.sub(cut, subject)).replace("\0", "")
+    return _tidy(out) or subject
 
 
 def blank():

@@ -83,6 +83,15 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(shots.drop_expression("a boy with a bright smile on his face, freckles and red hair"), "a boy, freckles and red hair")
         self.assertEqual(shots.drop_expression("a hero, athletic build, determined facial expression, dark hair"), "a hero, athletic build, dark hair")
         self.assertEqual(shots.drop_expression("an old man with a gray beard"), "an old man with a gray beard")
+        for said, left in (
+                ("a woman with a warm smile and blue eyes", "a woman with blue eyes"),
+                ("a 25-year-old woman with a calm facial expression and long black hair, fair skin", "a 25-year-old woman with long black hair, fair skin"),
+                ("a woman, with a soft smile and freckles", "a woman with freckles"),
+                ("a woman with a warm smile and wearing glasses", "a woman, wearing glasses"),
+                ("a woman with blue eyes and a warm smile and freckles", "a woman with blue eyes and freckles"),
+                ("a woman with blue eyes and a warm smile", "a woman with blue eyes"),
+                ("a woman with a warm smile", "a woman")):
+            self.assertEqual(shots.drop_expression(said), left)
 
     def test_redesign_hides_old_text_and_moves_seed(self):
         """12-13 형 사용: '아예 다른 스타일로'가 옛 문구를 베끼고 시드도 같아서 안 변하던 것"""
