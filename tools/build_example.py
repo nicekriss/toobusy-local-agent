@@ -13,7 +13,7 @@ NOTE = """## 말로 프롬프트 고치기
 - **ratio**: 그림 비율. `말에 맞춰`면 "16대9로"처럼 말로 바꾸고, 직접 골라도 돼요
 - **model**: LM Studio에 받아 둔 LLM. 추천 gemma-4-12b-it
 - **gpu**: 자동·번갈아 쓰기 = 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 내림. CPU·램 = LM Studio에 미리 올려 둔 모델을 그대로 씀
-- 오른쪽 **Preview as Text**에 이번에 바뀐 칸이 나와요. 기록은 `output/prompt_loop/이야기이름.json`
+- **이번에 바뀐 칸**에는 바뀐 곳이, 가운데 **AI가 쓴 전체 프롬프트**에는 컴피에 넘긴 영어 프롬프트 전체가 나와요. 기록은 `output/prompt_loop/이야기이름.json`
 - 많이 안 변하면 `파격적으로 확 바꿔봐`처럼 적어요. 옛 설명을 버리고 새로 써요. 같은 말로 한 장 더 보려면 `다시 뽑아줘`
 - 색이나 소품만 고치면 시드를 그대로 둬서 구도가 지켜지고, 자세·구도를 바꾸거나 파격적으로 바꾸면 시드도 바뀌어요
 """
@@ -48,6 +48,8 @@ node(100, "ToobusyPromptLoopTalk", (470, 0), (440, 455),
      outputs=[("prompt", "STRING"), ("width", "INT"), ("height", "INT"), ("note", "STRING"), ("seed", "INT")])
 node(101, "PreviewAny", (470, 500), (440, 220), [], inputs=[("source", "*", False)], outputs=[("STRING", "STRING")],
      title="이번에 바뀐 칸")
+node(102, "PreviewAny", (950, 470), (380, 300), [], inputs=[("source", "*", False)], outputs=[("STRING", "STRING")],
+     title="AI가 쓴 전체 프롬프트")
 node(1, "UNETLoader", (950, 0), (380, 110), ["minimax_h3_image_pruned_int8_convrot.safetensors", "default"],
      outputs=[("MODEL", "MODEL")])
 node(2, "CLIPLoader", (950, 150), (380, 140), ["qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors", "minimax", "default"],
@@ -66,7 +68,7 @@ node(8, "VAEDecode", (1770, 0), (220, 60), [], inputs=[("samples", "LATENT", Fal
      outputs=[("IMAGE", "IMAGE")])
 node(9, "SaveImage", (1770, 100), (560, 650), ["prompt_loop/기본"], inputs=[("images", "IMAGE", False)])
 
-link(100, 0, 4, "prompt"); link(100, 1, 4, "width"); link(100, 2, 4, "height"); link(100, 3, 101, "source"); link(100, 4, 6, "seed")
+link(100, 0, 4, "prompt"); link(100, 1, 4, "width"); link(100, 2, 4, "height"); link(100, 3, 101, "source"); link(100, 0, 102, "source"); link(100, 4, 6, "seed")
 link(1, 0, 6, "model"); link(2, 0, 4, "clip"); link(4, 0, 5, "conditioning"); link(4, 0, 6, "positive")
 link(5, 0, 6, "negative"); link(4, 1, 6, "latent_image"); link(6, 0, 8, "samples"); link(7, 0, 8, "vae")
 link(8, 0, 9, "images")
@@ -75,5 +77,5 @@ wf = {"last_node_id": max(N), "last_link_id": len(L), "nodes": list(N.values()),
       "extra": {"ds": {"scale": 0.55, "offset": [60, 80]}}, "version": 0.4}
 for out in sys.argv[1:]:
     p = pathlib.Path(out); p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(wf, ensure_ascii=False, indent=1), encoding="utf-8")
+    p.write_text(json.dumps(wf, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
     print("saved", p)
