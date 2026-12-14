@@ -8,7 +8,9 @@
 
 ### 말로 프롬프트 고치기 (LM Studio)
 
-한국어로 한 줄 적고 실행하면 LLM이 영어 프롬프트를 써요. 그림을 보고 "목도리는 초록색으로"처럼 이어서 적고 다시 실행하면, 앞 프롬프트에서 **말한 부분만** 고쳐요.
+긴 영어 프롬프트에서 고칠 곳을 찾느라 흐름이 끊길 때, 떠오른 것만 한글로 적어 보세요.
+첫 줄을 적으면 LLM이 옷·장소·구도까지 채워 영어 프롬프트를 써요. 이어서 "목도리는 초록색으로"라고 하면 **말한 부분만** 고치고, 이미지 모델이 그 프롬프트로 다음 그림을 새로 그려요.
+예제에서 **AI가 쓴 전체 프롬프트**와 **이번에 바뀐 칸**을 나란히 확인할 수 있어요.
 
 | 입력 | 뜻 |
 |---|---|
@@ -46,6 +48,12 @@
 1. ComfyUI Manager에서 `toobusy-local-agent`를 검색해 설치하거나, `custom_nodes` 폴더에 이 저장소를 받아요. 따로 깔 파이썬 꾸러미는 없어요.
 2. [LM Studio](https://lmstudio.ai)를 설치하고 LLM을 하나 받아 둬요(추천 `gemma-4-12b-it`). LM Studio의 개발자(Developer) 메뉴에서 서버를 켜 두면 돼요. 모델을 올리고 내리는 건 노드가 알아서 해요.
 3. ComfyUI를 다시 켜고 `example_workflows`의 워크플로를 열어요.
+
+#### LM Studio 연결
+
+ComfyUI가 실행되는 PC의 `127.0.0.1:1234`에 직접 연결해요. 노드 목록을 열 때 모델 목록을 확인하고, 실행할 때 프롬프트 작성에 필요한 지시와 이야기 내용을 보내요. 번갈아 쓰기에서는 모델을 올리고 내리는 요청도 보내요. 워크플로에서 목적지를 바꿀 수 없고 시스템 프록시나 HTTP 리다이렉트를 따르지 않아요.
+
+The node connects directly to LM Studio on the ComfyUI host at `127.0.0.1:1234`. It lists models, optionally loads and unloads a model, and sends prompt instructions and story context to the local chat endpoint. No workflow-supplied URLs, system proxies or HTTP redirects are used.
 
 예제 워크플로(MiniMax H3 Image)에 쓰는 모델이에요. 주소를 누르면 바로 받아져요. 모델마다 라이선스가 따로 있으니 쓰기 전에 확인해 주세요.
 

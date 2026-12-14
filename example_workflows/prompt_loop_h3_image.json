@@ -1,6 +1,6 @@
 {
- "last_node_id": 101,
- "last_link_id": 14,
+ "last_node_id": 102,
+ "last_link_id": 15,
  "nodes": [
   {
    "id": 50,
@@ -22,7 +22,7 @@
     "Node name for S&R": "MarkdownNote"
    },
    "widgets_values": [
-    "## 말로 프롬프트 고치기\n\n1. **said** 칸에 그리고 싶은 걸 한국어로 한 줄 적고 **Run**.\n2. 그림을 보고 고칠 점을 **이어서** 적고 다시 Run. 예) `목도리는 초록색으로`, `그다음은 한 입 베어 무는 장면`\n   말한 칸만 바뀌고 나머지 프롬프트는 그대로예요.\n3. Run을 여러 번 누르면 대기열에 쌓여 순서대로 그려요.\n4. 처음부터 하려면 **start_over**를 켜고 한 번 Run, 그다음 다시 꺼요. 이야기를 여러 개 두려면 **story** 이름을 바꿔요.\n\n- **ratio**: 그림 비율. `말에 맞춰`면 \"16대9로\"처럼 말로 바꾸고, 직접 골라도 돼요\n- **model**: LM Studio에 받아 둔 LLM. 추천 gemma-4-12b-it\n- **gpu**: 자동·번갈아 쓰기 = 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 내림. CPU·램 = LM Studio에 미리 올려 둔 모델을 그대로 씀\n- 오른쪽 **Preview as Text**에 이번에 바뀐 칸이 나와요. 기록은 `output/prompt_loop/이야기이름.json`\n- 많이 안 변하면 `파격적으로 확 바꿔봐`처럼 적어요. 옛 설명을 버리고 새로 써요. 같은 말로 한 장 더 보려면 `다시 뽑아줘`\n- 색이나 소품만 고치면 시드를 그대로 둬서 구도가 지켜지고, 자세·구도를 바꾸거나 파격적으로 바꾸면 시드도 바뀌어요\n"
+    "## 말로 프롬프트 고치기\n\n1. **said** 칸에 그리고 싶은 걸 한국어로 한 줄 적고 **Run**.\n2. 그림을 보고 고칠 점을 **이어서** 적고 다시 Run. 예) `목도리는 초록색으로`, `그다음은 한 입 베어 무는 장면`\n   말한 칸만 바뀌고 나머지 프롬프트는 그대로예요.\n3. Run을 여러 번 누르면 대기열에 쌓여 순서대로 그려요.\n4. 처음부터 하려면 **start_over**를 켜고 한 번 Run, 그다음 다시 꺼요. 이야기를 여러 개 두려면 **story** 이름을 바꿔요.\n\n- **ratio**: 그림 비율. `말에 맞춰`면 \"16대9로\"처럼 말로 바꾸고, 직접 골라도 돼요\n- **model**: LM Studio에 받아 둔 LLM. 추천 gemma-4-12b-it\n- **gpu**: 자동·번갈아 쓰기 = 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 내림. CPU·램 = LM Studio에 미리 올려 둔 모델을 그대로 씀\n- **이번에 바뀐 칸**에는 바뀐 곳이, 가운데 **AI가 쓴 전체 프롬프트**에는 컴피에 넘긴 영어 프롬프트 전체가 나와요. 기록은 `output/prompt_loop/이야기이름.json`\n- 많이 안 변하면 `파격적으로 확 바꿔봐`처럼 적어요. 옛 설명을 버리고 새로 써요. 같은 말로 한 장 더 보려면 `다시 뽑아줘`\n- 색이나 소품만 고치면 시드를 그대로 둬서 구도가 지켜지고, 자세·구도를 바꾸거나 파격적으로 바꾸면 시드도 바뀌어요\n"
    ],
    "title": "쓰는 법"
   },
@@ -46,7 +46,8 @@
      "name": "prompt",
      "type": "STRING",
      "links": [
-      1
+      1,
+      5
      ]
     },
     {
@@ -74,7 +75,7 @@
      "name": "seed",
      "type": "INT",
      "links": [
-      5
+      6
      ]
     }
    ],
@@ -126,6 +127,40 @@
    "title": "이번에 바뀐 칸"
   },
   {
+   "id": 102,
+   "type": "PreviewAny",
+   "pos": [
+    950,
+    470
+   ],
+   "size": [
+    380,
+    300
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "name": "source",
+     "type": "*",
+     "link": 5
+    }
+   ],
+   "outputs": [
+    {
+     "name": "STRING",
+     "type": "STRING",
+     "links": []
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "PreviewAny"
+   },
+   "widgets_values": [],
+   "title": "AI가 쓴 전체 프롬프트"
+  },
+  {
    "id": 1,
    "type": "UNETLoader",
    "pos": [
@@ -137,7 +172,7 @@
     110
    ],
    "flags": {},
-   "order": 3,
+   "order": 4,
    "mode": 0,
    "inputs": [],
    "outputs": [
@@ -145,7 +180,7 @@
      "name": "MODEL",
      "type": "MODEL",
      "links": [
-      6
+      7
      ]
     }
    ],
@@ -169,7 +204,7 @@
     140
    ],
    "flags": {},
-   "order": 4,
+   "order": 5,
    "mode": 0,
    "inputs": [],
    "outputs": [
@@ -177,7 +212,7 @@
      "name": "CLIP",
      "type": "CLIP",
      "links": [
-      7
+      8
      ]
     }
    ],
@@ -202,7 +237,7 @@
     90
    ],
    "flags": {},
-   "order": 5,
+   "order": 6,
    "mode": 0,
    "inputs": [],
    "outputs": [
@@ -210,7 +245,7 @@
      "name": "VAE",
      "type": "VAE",
      "links": [
-      13
+      14
      ]
     }
    ],
@@ -233,13 +268,13 @@
     230
    ],
    "flags": {},
-   "order": 6,
+   "order": 7,
    "mode": 0,
    "inputs": [
     {
      "name": "clip",
      "type": "CLIP",
-     "link": 7
+     "link": 8
     },
     {
      "name": "vae",
@@ -281,15 +316,15 @@
      "name": "positive",
      "type": "CONDITIONING",
      "links": [
-      8,
-      9
+      9,
+      10
      ]
     },
     {
      "name": "LATENT",
      "type": "LATENT",
      "links": [
-      11
+      12
      ]
     }
    ],
@@ -314,13 +349,13 @@
     60
    ],
    "flags": {},
-   "order": 7,
+   "order": 8,
    "mode": 0,
    "inputs": [
     {
      "name": "conditioning",
      "type": "CONDITIONING",
-     "link": 8
+     "link": 9
     }
    ],
    "outputs": [
@@ -328,7 +363,7 @@
      "name": "CONDITIONING",
      "type": "CONDITIONING",
      "links": [
-      10
+      11
      ]
     }
    ],
@@ -349,33 +384,33 @@
     320
    ],
    "flags": {},
-   "order": 8,
+   "order": 9,
    "mode": 0,
    "inputs": [
     {
      "name": "model",
      "type": "MODEL",
-     "link": 6
+     "link": 7
     },
     {
      "name": "positive",
      "type": "CONDITIONING",
-     "link": 9
+     "link": 10
     },
     {
      "name": "negative",
      "type": "CONDITIONING",
-     "link": 10
+     "link": 11
     },
     {
      "name": "latent_image",
      "type": "LATENT",
-     "link": 11
+     "link": 12
     },
     {
      "name": "seed",
      "type": "INT",
-     "link": 5,
+     "link": 6,
      "widget": {
       "name": "seed"
      }
@@ -386,7 +421,7 @@
      "name": "LATENT",
      "type": "LATENT",
      "links": [
-      12
+      13
      ]
     }
    ],
@@ -415,18 +450,18 @@
     60
    ],
    "flags": {},
-   "order": 9,
+   "order": 10,
    "mode": 0,
    "inputs": [
     {
      "name": "samples",
      "type": "LATENT",
-     "link": 12
+     "link": 13
     },
     {
      "name": "vae",
      "type": "VAE",
-     "link": 13
+     "link": 14
     }
    ],
    "outputs": [
@@ -434,7 +469,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      14
+      15
      ]
     }
    ],
@@ -455,13 +490,13 @@
     650
    ],
    "flags": {},
-   "order": 10,
+   "order": 11,
    "mode": 0,
    "inputs": [
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 14
+     "link": 15
     }
    ],
    "outputs": [],
@@ -509,13 +544,21 @@
   [
    5,
    100,
+   0,
+   102,
+   0,
+   "STRING"
+  ],
+  [
+   6,
+   100,
    4,
    6,
    4,
    "INT"
   ],
   [
-   6,
+   7,
    1,
    0,
    6,
@@ -523,7 +566,7 @@
    "MODEL"
   ],
   [
-   7,
+   8,
    2,
    0,
    4,
@@ -531,7 +574,7 @@
    "CLIP"
   ],
   [
-   8,
+   9,
    4,
    0,
    5,
@@ -539,7 +582,7 @@
    "CONDITIONING"
   ],
   [
-   9,
+   10,
    4,
    0,
    6,
@@ -547,7 +590,7 @@
    "CONDITIONING"
   ],
   [
-   10,
+   11,
    5,
    0,
    6,
@@ -555,7 +598,7 @@
    "CONDITIONING"
   ],
   [
-   11,
+   12,
    4,
    1,
    6,
@@ -563,7 +606,7 @@
    "LATENT"
   ],
   [
-   12,
+   13,
    6,
    0,
    8,
@@ -571,7 +614,7 @@
    "LATENT"
   ],
   [
-   13,
+   14,
    7,
    0,
    8,
@@ -579,7 +622,7 @@
    "VAE"
   ],
   [
-   14,
+   15,
    8,
    0,
    9,
