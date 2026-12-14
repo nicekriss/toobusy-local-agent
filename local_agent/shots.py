@@ -78,6 +78,9 @@ def drop_expression(subject):
     return _tidy(out) or subject
 
 
+_NONE = re.compile(r"\s*(?:none|null|n/?a|no outfit|no clothes|no clothing)\s*\.?\s*$", re.I)  # 동물·사물의 옷 칸에 LLM이 적는 "없음"
+
+
 def blank():
     return {"slots": {k: "" for k in SLOTS} | {"style": DEFAULT_STYLE}, "layout": "single_photo", "orientation": "portrait"}
 
@@ -87,7 +90,7 @@ def apply_plan(state, plan):
     new = blank() if plan.get("how") == "new_subject" else copy.deepcopy(state)
     changed = []
     for k, v in (plan.get("slots") or {}).items():
-        if k in SLOTS and isinstance(v, str) and v.strip() and v.strip() != state["slots"].get(k, "").strip():
+        if k in SLOTS and isinstance(v, str) and v.strip() and not _NONE.match(v) and v.strip() != state["slots"].get(k, "").strip():
             new["slots"][k] = v.strip()
             changed.append(k)
     if "action" in changed and re.search(r"expression|smil|gaze|frown|grin|pout|\bface\b|\beyes\b|\blips\b", new["slots"]["action"], re.I):

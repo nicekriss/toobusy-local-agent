@@ -33,6 +33,27 @@ class LoopTest(unittest.TestCase):
         again = loop.Story(self.dir, "겨울")  # 파일에서 다시 읽힌다
         self.assertEqual(len(again.data["turns"]), 2)
 
+    def test_first_line_asks_for_every_slot(self):
+        """12-14 녹화: '슈퍼 히어로의 전신샷'처럼 짧은 첫 줄에 옷·장소가 비어 밋밋하던 것"""
+        schemas, every = [], {k: f"{k} text" for k in shots.SLOTS}
+
+        def ask(plans):
+            def f(system, user, schema):
+                schemas.append(schema["properties"]["slots"].get("required", []))
+                self.calls.append(user)
+                return plans.pop(0), 2.0
+            return f
+        st = loop.Story(self.dir, "first")
+        t, _ = st.say("고양이", ask([{"heard": "", "note": "x", "how": "new_subject", "slots": every | {"outfit": "None."}}]))
+        self.assertEqual(t["state"]["slots"]["outfit"], "")  # 동물의 옷 칸 "None"은 프롬프트에 안 들어간다
+        st.say("밤으로", ask([{"heard": "", "note": "x", "how": "new_image", "slots": {"scene": "night"}}]))
+        self.assertEqual(schemas, [list(shots.SLOTS), []])
+        # 이야기 중간에 새 그림을 말했는데 칸을 비우면 한 번 더 묻고, 이때 옛 그림은 보여 주지 않는다
+        t, _ = st.say("이번엔 우주비행사", ask([{"heard": "", "note": "x", "how": "new_subject", "slots": {"subject": "an astronaut"}},
+                                         {"heard": "", "note": "새로", "how": "new_subject", "slots": every | {"subject": "a tall astronaut"}}]))
+        self.assertEqual((schemas[-1], t["sec"], t["state"]["slots"]["subject"]), (list(shots.SLOTS), 4.0, "a tall astronaut"))
+        self.assertNotIn("CURRENT prompt", self.calls[-1])
+
     def test_same_line_does_not_call_llm_again(self):
         st = loop.Story(self.dir, "a")
         ask = self.fake([{"heard": "", "note": "x", "how": "new_subject", "slots": {"subject": "a cat"}}])

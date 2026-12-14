@@ -2,10 +2,7 @@
 """LM Studio에 모델을 올리고 내리고, JSON 스키마로 답을 받는다. 파이썬 기본 모듈만 쓴다."""
 import http.client
 import json
-import os
 import re
-import shutil
-import subprocess
 import time
 import urllib.error
 import urllib.request
@@ -14,80 +11,83 @@ URL = "http://127.0.0.1:1234"
 RECOMMENDED = "gemma-4-12b-it"
 
 
-_LOADED = {}  # 우리 이름 → 이 컴피가 올린 모델(바꿨는지 알려고)
-
-
 class LLMError(RuntimeError):
     pass
 
 
 def models(url=URL):
-    """LM Studio에 받아 둔 대화용 모델 이름들(임베딩·우리가 올린 이름 빼고). 서버가 꺼져 있으면 빈 목록"""
+    """LM Studio에 받아 둔 대화용 모델 이름들(임베딩 빼고). 서버가 꺼져 있으면 빈 목록"""
     try:
-        with urllib.request.urlopen(url.rstrip("/") + "/api/v0/models", timeout=3) as r:
-            data = json.load(r).get("data", [])
+        with urllib.request.urlopen(url.rstrip("/") + "/api/v1/models", timeout=3) as r:
+            data = json.load(r).get("models", [])
     except (OSError, ValueError, http.client.HTTPException):
         return []
-    return sorted({m["id"] for m in data if m.get("type") in ("llm", "vlm") and m.get("quantization")
-                   and not m["id"].startswith(LMStudio.ID)})
+    return sorted({m["key"] for m in data if m.get("type") == "llm"})
 
 
 class LMStudio:
-    ID = "toobusy-local-agent"
+    """swap=True: 물을 때 올리고 다 쓰면 내린다. swap=False: 사용자가 LM Studio에 올려 둔 모델을 그대로 쓰고 건드리지 않는다"""
 
-    def __init__(self, model, swap=False, url=URL, ttl=3600):
-        # 번갈아 쓰기는 그래픽카드에 올렸다 바로 내린다. CPU에 올려 둔 것과 섞이지 않게 이름을 따로 쓴다
-        self.ID = LMStudio.ID + ("-gpu" if swap else "")
-        self.model, self.swap, self.url, self.ttl = model, swap, url.rstrip("/"), ttl
-        self.lms = shutil.which("lms") or os.path.join(os.path.expanduser("~"), ".lmstudio", "bin",
-                                                       "lms.exe" if os.name == "nt" else "lms")
+    def __init__(self, model, swap=True, url=URL):
+        self.model, self.swap, self.url, self.id = model, swap, url.rstrip("/"), None
 
-    def _run(self, *args, timeout=300):
-        if not os.path.isfile(self.lms):
-            raise LLMError("LM Studio를 찾지 못했어요. LM Studio를 설치하고 한 번 실행해 주세요.")
-        return subprocess.run([self.lms, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
-                              timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    def _post(self, path, body, timeout):
+        req = urllib.request.Request(self.url + path, data=json.dumps(body).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.load(r)
 
-    def _state(self):
-        """None = 서버 꺼짐, 아니면 {우리 이름: 올라온 모델 경로}"""
+    def _loaded(self):
+        """지금 올라와 있는 {이름표: 모델}. 서버가 꺼져 있으면 켜는 법을 알려 준다"""
         try:
-            with urllib.request.urlopen(self.url + "/api/v0/models", timeout=10) as r:
-                data = json.load(r).get("data", [])
-        except (OSError, ValueError, http.client.HTTPException):
-            return None
-        return {m["id"]: m for m in data if m.get("state") == "loaded"}
+            with urllib.request.urlopen(self.url + "/api/v1/models", timeout=10) as r:
+                data = json.load(r).get("models", [])
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise LLMError("LM Studio 서버가 인증을 요구해요. 개발자 메뉴의 서버 설정에서 인증을 꺼 주세요.") from e
+            raise LLMError("LM Studio가 예전 버전이에요. 최신 버전으로 업데이트해 주세요.") from e
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            raise LLMError("LM Studio 서버가 꺼져 있어요. LM Studio를 켜고 개발자(Developer) 메뉴에서 서버를 켠 뒤 다시 실행해 주세요.") from e
+        return {i["id"]: m["key"] for m in data for i in m.get("loaded_instances", [])}
 
     def up(self):
-        state = self._state()
-        if state is None:  # 켜져 있을 때 부르면 서버가 다시 켜지면서 다른 프로그램의 요청이 끊긴다(12-07 확인)
-            self._run("server", "start", timeout=120)
-            state = self._state() or {}
-        if self.ID in state:
-            if _LOADED.get(self.ID) == self.model:
-                return
-            self.down()  # 노드에서 모델을 바꿨거나, 컴피를 다시 켜서 무엇이 올라와 있는지 모르면 내리고 다시 올린다
-        r = self._run("load", self.model, "-y", "--gpu", "max" if self.swap else "off", "-c", "8192",
-                      "--ttl", str(self.ttl), "--identifier", self.ID)
-        if r.returncode:
-            raise LLMError(f"LLM을 올리지 못했어요({self.model}): {(r.stderr or r.stdout).strip()[-300:]}")
-        _LOADED[self.ID] = self.model
+        loaded = self._loaded()
+        if self.id in loaded:
+            return
+        if not self.swap:
+            self.id = next((i for i, key in loaded.items() if key == self.model), None)
+            if self.id is None:
+                raise LLMError(f"LM Studio에 {self.model}을(를) 먼저 올려 주세요. 올려 두기 싫으면 gpu 칸을 '번갈아 쓰기'로 바꾸면 돼요.")
+            return
+        try:
+            self.id = self._post("/api/v1/models/load", {"model": self.model, "context_length": 8192}, 600)["instance_id"]
+        except urllib.error.HTTPError as e:
+            text = e.read().decode("utf-8", "replace")[:300]
+            if "model_not_found" in text:
+                raise LLMError(f"LM Studio에 {self.model} 모델이 없어요. LM Studio에서 먼저 받아 주세요.") from e
+            raise LLMError(f"LLM을 올리지 못했어요({self.model}): {text}") from e
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as e:
+            raise LLMError(f"LLM을 올리지 못했어요({self.model}): {e}") from e
 
     def down(self):
-        _LOADED.pop(self.ID, None)
-        self._run("unload", self.ID, timeout=120)
+        """우리가 올린 것만 내린다"""
+        if not self.swap or self.id is None:
+            return
+        try:
+            self._post("/api/v1/models/unload", {"instance_id": self.id}, 120)
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            print(f"[toobusy-local-agent] LLM을 내리지 못했어요: {e}")
+        self.id = None
 
     def ask(self, system, user, schema, max_tokens=1200):
-        body = {"model": self.ID, "temperature": 0.2, "max_tokens": max_tokens, "reasoning_effort": "none",
+        body = {"temperature": 0.2, "max_tokens": max_tokens, "reasoning_effort": "none",
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}}
-        req = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode("utf-8"),
-                                     headers={"Content-Type": "application/json"})
         t0 = time.time()
         for left in (2, 1, 0):  # 다른 프로그램이 LM Studio 서버를 다시 켜면 답이 중간에 끊긴다 → 다시 묻기
             self.up()
             try:
-                with urllib.request.urlopen(req, timeout=1800) as r:
-                    d = json.load(r)
+                d = self._post("/v1/chat/completions", {"model": self.id, **body}, 1800)
                 break
             except urllib.error.HTTPError as e:
                 raise LLMError("LLM 오류: " + e.read().decode("utf-8", "replace")[:300]) from e
