@@ -5,8 +5,7 @@ import time
 
 from .local_agent import lmstudio, loop
 
-GPU = ("자동", "번갈아 쓰기", "CPU·램")
-SWAP_UNDER_GB = 48  # 메인PC(램 32GB) 실측: CPU에 두면 남은 램 0GB → 번갈아 쓰기가 빠르고 안전(12-11)
+GPU = ("자동", "번갈아 쓰기", "CPU·램")  # 저장된 워크플로가 깨지지 않게 이름은 그대로 둔다. 자동 = 번갈아 쓰기(두 PC 실측 모두 더 빨랐다)
 
 
 _MODELS = {"at": 0, "names": []}
@@ -17,14 +16,6 @@ def _models():
     if time.time() - _MODELS["at"] > 30:
         _MODELS.update(at=time.time(), names=lmstudio.models())
     return list(_MODELS["names"])
-
-
-def _ram_gb():
-    try:
-        import psutil
-        return psutil.virtual_memory().total / 2**30
-    except Exception:
-        return 0
 
 
 def _free_comfy_vram():
@@ -59,8 +50,8 @@ class PromptLoopTalk:
             "model": (names, {"default": lmstudio.RECOMMENDED,
                               "tooltip": "LM Studio에 받아 둔 모델. 추천은 gemma-4-12b-it. 목록이 비면 LM Studio를 켜고 R을 눌러 새로고침"}),
             "gpu": (list(GPU), {"default": GPU[0],
-                                "tooltip": "번갈아 쓰기: 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 바로 내려요(램을 덜 씀). "
-                                           "CPU·램: LLM을 램에 계속 둬요(그래픽카드는 그림만). 자동: 램 48GB 미만이면 번갈아 쓰기"}),
+                                "tooltip": "자동·번갈아 쓰기: 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 바로 내려요. "
+                                           "CPU·램: LM Studio에 미리 올려 둔 모델을 그대로 써요(LM Studio에서 GPU 오프로드를 0으로 해서 올려 두면 램에서 돌아요)"}),
             "story": ("STRING", {"default": "기본", "tooltip": "이야기 이름. 이름마다 따로 기억해요."}),
             "start_over": ("BOOLEAN", {"default": False, "label_on": "새로 시작", "label_off": "이어서",
                                        "tooltip": "켜면 앞 기억을 옆 파일로 치우고 처음부터 써요. 한 번 실행한 뒤 다시 꺼 두세요."}),
@@ -84,7 +75,7 @@ class PromptLoopTalk:
         return time.time() if loop.Story(_folder(), story).rerolls(said) else ""
 
     def run(self, said, model, gpu, story, start_over, megapixels, ratio=loop.AUTO_RATIO):
-        swap = gpu == GPU[1] or (gpu == GPU[0] and _ram_gb() < SWAP_UNDER_GB)
+        swap = gpu != GPU[2]
 
         def ask(system, user, schema):
             llm = lmstudio.LMStudio(model, swap=swap)

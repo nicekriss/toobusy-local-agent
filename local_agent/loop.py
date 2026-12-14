@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """말로 프롬프트 고치기: 이야기(story) 파일에 칸별 프롬프트를 남겨 두고, 한국어 한 줄마다 바뀐 칸만 LLM이 고친다."""
+import copy
 import datetime
 import json
 import math
@@ -70,6 +71,11 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+# 첫 그림: "말한 칸만"이라는 규칙 때문에 "고양이"처럼 짧게 말하면 옷·장소를 비워 밋밋해졌다(12-14 녹화 중 발견). 모든 칸을 내게 강제한다
+NEW_SCHEMA = copy.deepcopy(SCHEMA)
+NEW_SCHEMA["properties"]["slots"]["required"] = list(shots.SLOTS)
+NEW_SCHEMA["properties"]["how"]["enum"] = ["new_subject"]
+
 RATIO = {"portrait": (3, 4), "landscape": (4, 3), "wide": (3, 2), "tall": (2, 3), "square": (1, 1),
          "widescreen": (16, 9), "vertical": (9, 16)}
 AUTO_RATIO = "말에 맞춰"
@@ -99,7 +105,9 @@ def context(story, said):
         out.append(f"CURRENT prompt (layout={st['layout']}, orientation={st['orientation']}). Slots:\n"
                    + json.dumps({k: v for k, v in st["slots"].items() if v}, ensure_ascii=False, indent=0))
     else:
-        out.append("There is no picture yet. This is the first request: use new_subject.")
+        out.append("There is no picture yet. This is the first request: use new_subject. Give ALL six slots, even if the user said only one word: "
+                   "invent one specific, vivid picture around it with a concrete look, outfit, pose, place, light and camera. "
+                   'Write "" for outfit if the subject is an animal, a thing or a place.')
     out.append(f"User says: {said}")
     return "\n\n".join(out)
 
@@ -158,10 +166,14 @@ class Story:
             return turns[-1], True
         if turns and turns[-1]["said"] == said:
             return turns[-1], False
-        plan, sec = ask(SYSTEM, context(self.data, said), SCHEMA)
+        plan, sec = ask(SYSTEM, context(self.data, said), SCHEMA if turns else NEW_SCHEMA)
         plan.setdefault("how", "new_image")
         if not turns:
             plan["how"] = "new_subject"
+        elif plan["how"] == "new_subject" and not {"action", "scene", "camera"} <= set(plan.get("slots") or {}):
+            # 이야기 중간에 새 그림을 말했는데 칸을 비웠다 → 첫 그림처럼 다시 물어 모든 칸을 채운다
+            plan, more = ask(SYSTEM, context({"turns": []}, said), NEW_SCHEMA)
+            plan["how"], sec = "new_subject", round(sec + more, 1)
         elif plan["how"] == "redesign":
             plan, more = redesign(ask, self.data, said, plan)
             sec = round(sec + more, 1)

@@ -14,7 +14,7 @@
 |---|---|
 | said | 그리고 싶은 것, 또는 고칠 점 한 줄 |
 | model | LM Studio에 받아 둔 모델. 추천은 `gemma-4-12b-it`. 다른 모델은 프롬프트 쓰는 솜씨가 다를 수 있어요 |
-| gpu | **번갈아 쓰기**: 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 바로 내려요. **CPU·램**: LLM을 램에 계속 둬요. **자동**: 램 48GB 미만이면 번갈아 쓰기 |
+| gpu | **자동·번갈아 쓰기**: 컴피를 잠깐 비우고 LLM을 그래픽카드에서 돌린 뒤 바로 내려요. **CPU·램**: LM Studio에 미리 올려 둔 모델을 그대로 써요(LM Studio에서 GPU 오프로드를 0으로 해서 올려 두면 램에서 돌아요). |
 | story | 이야기 이름. 이름마다 따로 기억해요 |
 | start_over | 켜면 앞 기억을 옆 파일로 치우고 처음부터 써요 |
 | megapixels | 그림 크기(백만 화소). MiniMax H3 Image는 16 |
@@ -44,7 +44,7 @@
 ## 설치
 
 1. ComfyUI Manager에서 `toobusy-local-agent`를 검색해 설치하거나, `custom_nodes` 폴더에 이 저장소를 받아요. 따로 깔 파이썬 꾸러미는 없어요.
-2. [LM Studio](https://lmstudio.ai)를 설치하고 LLM을 하나 받아 둬요(추천 `gemma-4-12b-it`). LM Studio 서버가 꺼져 있으면 노드가 켜요.
+2. [LM Studio](https://lmstudio.ai)를 설치하고 LLM을 하나 받아 둬요(추천 `gemma-4-12b-it`). LM Studio의 개발자(Developer) 메뉴에서 서버를 켜 두면 돼요. 모델을 올리고 내리는 건 노드가 알아서 해요.
 3. ComfyUI를 다시 켜고 `example_workflows`의 워크플로를 열어요.
 
 예제 워크플로(MiniMax H3 Image)에 쓰는 모델이에요. 주소를 누르면 바로 받아져요. 모델마다 라이선스가 따로 있으니 쓰기 전에 확인해 주세요.
